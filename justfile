@@ -10,10 +10,10 @@ clean:
     git clean -dfx
 
 build:
-    cargo build --profile release-lto
+    cargo build --release
 
 install:
-    cargo install --profile release-lto --all-features --timings --path .
+    cargo install --all-features --timings --path .
 
 release bump="auto":
     cargo smart-release --bump {{bump}} --no-bump-on-demand --no-push --no-changelog-preview --allow-dirty --no-publish --execute
