@@ -1,0 +1,28 @@
+# cargo-deny configuration, run with `cargo deny check`.
+# https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licenses only. Extend deliberately when a dependency needs it.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0", # unicode-ident
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+# Only crates.io; no other registries or git dependencies.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
