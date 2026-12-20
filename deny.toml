@@ -1,4 +1,4 @@
-# cargo-deny configuration, run with `cargo deny check`.
+# cargo-deny configuration, run by `just deny`.
 # https://embarkstudios.github.io/cargo-deny/
 
 [graph]
@@ -6,6 +6,10 @@ all-features = true
 
 [advisories]
 yanked = "deny"
+# Also report unmaintained crates that are only indirect dependencies.
+unmaintained = "all"
+# Fail once an exception in `ignore` is no longer needed, so that it gets removed.
+unused-ignored-advisory = "deny"
 ignore = []
 
 [licenses]
@@ -17,7 +21,8 @@ allow = [
 ]
 
 [bans]
-multiple-versions = "warn"
+# There are no duplicates so far. Add unavoidable ones to `skip` with a reason.
+multiple-versions = "deny"
 wildcards = "deny"
 
 [sources]

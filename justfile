@@ -6,6 +6,14 @@ fmt:
 clippy:
     cargo +nightly clippy
 
+# Check dependencies for advisories, licenses, and sources. Needs network access.
+deny:
+    cargo deny --locked check
+
+# Check everything in Cargo.lock for advisories. Needs network access.
+audit:
+    cargo audit --deny warnings
+
 clean:
     git clean -dfx
 
