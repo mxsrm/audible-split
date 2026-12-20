@@ -1,4 +1,5 @@
 use std::fs;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -17,8 +18,8 @@ struct Args {
     json: PathBuf,
 
     /// Maximum number of FFmpeg processes running simultaneously.
-    #[arg(short = 'j', long, default_value_t = 4)]
-    workers: usize,
+    #[arg(short = 'j', long, default_value = "4")]
+    workers: NonZeroUsize,
 }
 
 #[derive(Deserialize)]
@@ -33,19 +34,9 @@ fn timestamp(ms: u64) -> String {
     format!("{}.{:03}", ms / 1000, ms % 1000)
 }
 
-/// Replace common filesystem-invalid characters and remove trailing spaces/dots.
+/// Replace common filesystem-invalid characters and remove leading and trailing spaces/dots.
 fn safe_title(title: &str) -> String {
-    let sanitized: String = title
-        .chars()
-        .map(|c| {
-            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-
+    let sanitized = title.replace(|c: char| c.is_control() || r#"<>:"/\|?*"#.contains(c), "_");
     let trimmed = sanitized.trim_matches([' ', '.']);
 
     // Keep a usable filename even when the original title is empty.
@@ -58,7 +49,6 @@ fn safe_title(title: &str) -> String {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    ensure!(args.workers > 0, "workers must be greater than zero");
 
     let bytes = fs::read(&args.json).with_context(|| format!("Reading {}", args.json.display()))?;
 
@@ -97,7 +87,7 @@ fn main() -> Result<()> {
     // Each Rayon worker waits for one FFmpeg process.
     // Avoid creating more workers than there are chapters.
     let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(args.workers.min(chapters.len()))
+        .num_threads(args.workers.get().min(chapters.len()))
         .build()
         .context("Creating worker pool")?;
 
@@ -117,23 +107,19 @@ fn main() -> Result<()> {
                     // Suppress routine output, disable stdin, overwrite existing files.
                     .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y"])
                     // Input-side seeking avoids reading from the beginning each time.
-                    .arg("-ss")
-                    .arg(timestamp(chapter.start_offset_ms))
+                    .args(["-ss", &timestamp(chapter.start_offset_ms)])
                     .arg("-i")
                     .arg(&args.audiobook)
                     // Limit the output to this chapter's duration.
-                    .arg("-t")
-                    .arg(timestamp(chapter.length_ms))
+                    .args(["-t", &timestamp(chapter.length_ms)])
                     // Copy only the first audio stream without re-encoding.
                     // Cut boundaries remain subject to compressed packet timing.
                     .args(["-map", "0:a:0", "-c:a", "copy"])
                     // Omit the original book's full chapter table.
                     .args(["-map_chapters", "-1"])
                     // Set chapter-specific tags while retaining other default metadata.
-                    .arg("-metadata")
-                    .arg(format!("title={}", chapter.title))
-                    .arg("-metadata")
-                    .arg(format!("track={number}"))
+                    .args(["-metadata", &format!("title={}", chapter.title)])
+                    .args(["-metadata", &format!("track={number}")])
                     .arg(&file)
                     // Capture stderr so parallel failures have separate diagnostics.
                     .output()
