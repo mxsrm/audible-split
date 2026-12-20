@@ -15,5 +15,5 @@ build:
 install:
     cargo install --profile release-lto --all-features --timings --path .
 
-release:
-    cargo smart-release --no-push --no-changelog-preview --allow-dirty --no-publish --execute
+release bump="auto":
+    cargo smart-release --bump {{bump}} --no-bump-on-demand --no-push --no-changelog-preview --allow-dirty --no-publish --execute
